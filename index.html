@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Innovation Product Ansh - Water Saver</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(to right, #e0f7fa, #b2ebf2);
+    }
+    .card {
+      background-color: #ffffff;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+      border-radius: 1.5rem;
+      padding: 2.5rem;
+      max-width: 90%;
+      margin: 2rem auto;
+      text-align: center;
+    }
+    .water-saved-display {
+      font-size: 3rem;
+      font-weight: bold;
+      color: #00796b;
+    }
+    .unit {
+      font-size: 1.5rem;
+      color: #004d40;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 class="text-3xl font-bold text-teal-800 mb-6">💧 Water Saver</h1>
+
+    
+    <p class="text-lg text-gray-700 mb-2">Your Contribution:</p>
+    <div class="water-saved-display">
+      <span id="userSavedAmount">0.00</span> <span class="unit">L</span>
+    </div>
+
+   
+    <p class="text-lg text-gray-700 mt-6 mb-2">Global Contribution:</p>
+    <div class="water-saved-display">
+      <span id="globalSavedAmount">0.00</span> <span class="unit">L</span>
+    </div>
+  </div>
+
+  
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, updateDoc, getDoc, onSnapshot, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    
+    const firebaseConfig = {
+      apiKey: "AIzaSyDOoQ89YpLiPkOnvTFI2GlzjmlMlZP8zIE",
+      authDomain: "watersaverapp-d99c9.firebaseapp.com",
+      projectId: "watersaverapp-d99c9",
+      storageBucket: "watersaverapp-d99c9.firebasestorage.app",
+      messagingSenderId: "359571402889",
+      appId: "1:359571402889:web:a2fa02d57d33c673edd658",
+      measurementId: "G-MRCY0CMV69"
+    };
+
+    
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    const waterPerVisitLiters = 0.2; // 200 ml = 0.2 liters
+
+    const userSavedElement = document.getElementById("userSavedAmount");
+    const globalSavedElement = document.getElementById("globalSavedAmount");
+
+    
+    signInAnonymously(auth).catch(err => console.error("Auth error:", err));
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) return;
+      const userId = user.uid;
+
+      
+      const globalDocRef = doc(db, "global", "waterSaved");
+      const userDocRef = doc(db, "users", userId);
+
+     
+      const globalSnap = await getDoc(globalDocRef);
+      if (!globalSnap.exists()) {
+        await setDoc(globalDocRef, { amount: 0 });
+      }
+
+      
+      const userSnap = await getDoc(userDocRef);
+      if (!userSnap.exists()) {
+        await setDoc(userDocRef, { amount: 0 });
+      }
+
+      
+      await updateDoc(globalDocRef, { amount: increment(waterPerVisitLiters) });
+      await updateDoc(userDocRef, { amount: increment(waterPerVisitLiters) });
+
+      
+      onSnapshot(globalDocRef, (docSnap) => {
+        if (docSnap.exists()) {
+          globalSavedElement.textContent = docSnap.data().amount.toFixed(2);
+        }
+      });
+
+      
+      onSnapshot(userDocRef, (docSnap) => {
+        if (docSnap.exists()) {
+          userSavedElement.textContent = docSnap.data().amount.toFixed(2);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
